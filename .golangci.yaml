@@ -5,6 +5,12 @@ linters:
     - gocyclo
     - govet
     - misspell
+  settings:
+    govet:
+      disable:
+        # false positive on generic calls (e.g. slices.Contains):
+        # "cannot inline: type parameter inference is not yet supported"
+        - inline
   exclusions:
     generated: lax
     presets:
