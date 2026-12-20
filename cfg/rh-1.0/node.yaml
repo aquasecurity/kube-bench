@@ -180,10 +180,12 @@ groups:
         text: "Ensure that the --anonymous-auth argument is set to false (Automated)"
         audit: |
           NODE_NAME=$(oc get pod $HOSTNAME -o=jsonpath='{.spec.nodeName}')
-          oc debug node/$NODE_NAME -- chroot /host grep -B4 -A1 anonymous /etc/kubernetes/kubelet.conf 2> /dev/null
+          oc debug node/$NODE_NAME -- chroot /host grep -A1 anonymous /etc/kubernetes/kubelet.conf 2> /dev/null
         use_multiple_values: true
         tests:
           test_items:
+            - flag: '"enabled": true'
+              set: false
             - flag: "enabled: true"
               set: false
         remediation: |
