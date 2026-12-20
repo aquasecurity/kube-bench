@@ -15,6 +15,8 @@
 package check
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -239,6 +241,69 @@ hello
 			}
 			if errMsg != "" && !strings.Contains(output, tt.output) {
 				t.Errorf("name %s output = %q, want %q", tt.name, output, tt.output)
+			}
+		})
+	}
+}
+
+func TestRH10KubeletAnonymousAuth(t *testing.T) {
+	in, err := os.ReadFile(filepath.Join(cfgDir, "rh-1.0", "node.yaml"))
+	if err != nil {
+		t.Fatalf("error reading rh-1.0 node config: %v", err)
+	}
+	controls, err := NewControls(NODE, in, "")
+	if err != nil {
+		t.Fatalf("error creating controls: %v", err)
+	}
+
+	var check *Check
+	for _, g := range controls.Groups {
+		for _, c := range g.Checks {
+			if c.ID == "4.2.1" {
+				check = c
+			}
+		}
+	}
+	if check == nil {
+		t.Fatal("check 4.2.1 not found in rh-1.0 node config")
+	}
+
+	cases := []struct {
+		name     string
+		output   string
+		expected bool
+	}{
+		{
+			name:     "json anonymous auth disabled",
+			output:   "    \"anonymous\": {\n      \"enabled\": false\n",
+			expected: true,
+		},
+		{
+			name:     "json anonymous auth enabled",
+			output:   "    \"anonymous\": {\n      \"enabled\": true\n",
+			expected: false,
+		},
+		{
+			name:     "yaml anonymous auth disabled",
+			output:   "  anonymous:\n    enabled: false\n",
+			expected: true,
+		},
+		{
+			name:     "yaml anonymous auth enabled",
+			output:   "  anonymous:\n    enabled: true\n",
+			expected: false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			check.AuditOutput = tc.output
+			result, err := check.execute()
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if result.testResult != tc.expected {
+				t.Errorf("expected test result %v, got %v", tc.expected, result.testResult)
 			}
 		})
 	}
