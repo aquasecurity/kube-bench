@@ -233,7 +233,7 @@ groups:
               set: true
         remediation: |
           Run the below command (based on the file location on your system) on the control plane node.
-          For example, chmod 600 /etc/kubernetes/admin.conf
+          For example, chmod 600 /var/lib/rancher/rke2/server/cred/admin.kubeconfig
         scored: true
 
       - id: 1.1.14
@@ -248,7 +248,7 @@ groups:
               set: true
         remediation: |
           Run the below command (based on the file location on your system) on the control plane node.
-          For example, chown root:root /etc/kubernetes/admin.conf
+          For example, chown root:root /var/lib/rancher/rke2/server/cred/admin.kubeconfig
         scored: true
 
       - id: 1.1.15
@@ -329,7 +329,7 @@ groups:
         remediation: |
           Run the below command (based on the file location on your system) on the control plane node.
           For example,
-          chown -R root:root /etc/kubernetes/pki/
+          chown -R root:root /var/lib/rancher/rke2/server/tls/
         scored: true
 
       - id: 1.1.20

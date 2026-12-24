@@ -246,7 +246,7 @@ groups:
                 value: "600"
         remediation: |
           Run the below command (based on the file location on your system) on the control plane node.
-          For example, chmod 600 /etc/kubernetes/admin.conf
+          For example, chmod 600 /var/lib/rancher/rke2/server/cred/admin.kubeconfig
           Not Applicable -  Cluster provisioned by RKE does not store the kubernetes default kubeconfig credentials file on the nodes.
         scored: true
 
@@ -258,7 +258,7 @@ groups:
             - flag: "root:root"
         remediation: |
           Run the below command (based on the file location on your system) on the control plane node.
-          For example, chown root:root /etc/kubernetes/admin.conf
+          For example, chown root:root /var/lib/rancher/rke2/server/cred/admin.kubeconfig
           Not Applicable -  Cluster provisioned by RKE does not store the kubernetes default kubeconfig credentials file on the nodes.
         scored: true
 
@@ -358,7 +358,7 @@ groups:
         remediation: |
           Run the below command (based on the file location on your system) on the control plane node.
           For example,
-          find /node/etc/kubernetes/ssl/  -name '*.pem' ! -name '*key.pem' -exec chmod -R 600 {} +
+          chmod -R 600 /var/lib/rancher/rke2/server/tls/*.crt
         scored: false
 
       - id: 1.1.21
@@ -375,7 +375,7 @@ groups:
         remediation: |
           Run the below command (based on the file location on your system) on the control plane node.
           For example,
-          find /node/etc/kubernetes/ssl/ -name '*key.pem' -exec chmod -R 600 {} +
+          chmod -R 600 /var/lib/rancher/rke2/server/tls/*.key
         scored: true
 
   - id: 1.2
