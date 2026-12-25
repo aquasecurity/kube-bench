@@ -25,7 +25,7 @@ func (k *KubeVersion) BaseVersion() string {
 	if k.baseVersion != "" {
 		return k.baseVersion
 	}
-	// Some provides return the minor version like "15+"
+	// Some providers return the minor version like "15+"
 	minor := strings.Replace(k.Minor, "+", "", -1)
 	ver := fmt.Sprintf("%s.%s", k.Major, minor)
 	k.baseVersion = ver
@@ -65,7 +65,7 @@ func getKubeVersionFromRESTAPI() (*KubeVersion, error) {
 	return k8sVersion, nil
 }
 
-// The idea of this function is so if Kubernetes DNS is not completely seetup and the
+// The idea of this function is so if Kubernetes DNS is not completely set up and the
 // Container where kube-bench is running needs time for DNS configure.
 // Basically try 10 times, waiting 1 second until either it is successful or it fails.
 func getWebDataWithRetry(k8sVersionURL, token string, cacert *tls.Certificate) (data []byte, err error) {
@@ -167,7 +167,7 @@ func getKubernetesURL() string {
 	k8sVersionURL := "https://kubernetes.default.svc/version"
 
 	// The following provides flexibility to use
-	// K8S provided variables is situations where
+	// K8S provided variables in situations where
 	// hostNetwork: true
 	if !isEmpty(os.Getenv("KUBE_BENCH_K8S_ENV")) {
 		k8sHost := os.Getenv("KUBERNETES_SERVICE_HOST")

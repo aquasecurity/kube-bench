@@ -8,7 +8,7 @@ import (
 	"github.com/pkg/errors"
 )
 
-// A Publisher represents an object that publishes finds to AWS Security Hub.
+// A Publisher represents an object that publishes findings to AWS Security Hub.
 type Publisher struct {
 	client securityhub.Client // AWS Security Hub Service Client
 }
@@ -43,7 +43,7 @@ func (p *Publisher) PublishFinding(finding []types.AwsSecurityFinding) (*Publish
 	i.Findings = finding
 	var errs error
 
-	// Split the slice into batches of 100 finding.
+	// Split the slice into batches of 100 findings.
 	batch := 100
 
 	for i := 0; i < len(finding); i += batch {
