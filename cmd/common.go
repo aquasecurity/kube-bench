@@ -138,7 +138,12 @@ func generateDefaultEnvAudit(controls *check.Controls, binSubs []string) {
 						}
 
 						if test.Env != "" && checkItem.AuditEnv == "" {
-							checkItem.AuditEnv = fmt.Sprintf("cat \"/proc/$(/bin/ps -C %s -o pid= | tr -d ' ')/environ\" | tr '\\0' '\\n'", binPath)
+							// A wrapper script can share the component's process name
+							// (e.g. a bash script named "etcd" starting the real etcd),
+							// so `ps -C` may return several PIDs. Read the environment
+							// of every matching process instead of building a single
+							// /proc/<pid> path, which breaks with more than one PID.
+							checkItem.AuditEnv = fmt.Sprintf("for pid in $(/bin/ps -C %s -o pid=); do cat \"/proc/$pid/environ\" 2>/dev/null; echo; done | tr '\\0' '\\n'", binPath)
 						}
 					}
 				}
