@@ -20,8 +20,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -679,8 +681,64 @@ groups:
 	binSubs := []string{"TestBinPath"}
 	generateDefaultEnvAudit(controls, binSubs)
 
-	expectedAuditEnv := fmt.Sprintf("cat \"/proc/$(/bin/ps -C %s -o pid= | tr -d ' ')/environ\" | tr '\\0' '\\n'", binSubs[0])
+	expectedAuditEnv := fmt.Sprintf("for pid in $(/bin/ps -C %s -o pid=); do cat \"/proc/$pid/environ\" 2>/dev/null; echo; done | tr '\\0' '\\n'", binSubs[0])
 	assert.Equal(t, expectedAuditEnv, controls.Groups[1].Checks[0].AuditEnv)
+}
+
+// TestDefaultEnvAuditMultiplePIDs covers issue #828: a wrapper script sharing
+// the component's process name makes `ps -C` return more than one PID, and the
+// generated AuditEnv command must still read the real process's environment.
+func TestDefaultEnvAuditMultiplePIDs(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("AuditEnv reads /proc, linux only")
+	}
+	if _, err := exec.LookPath("sleep"); err != nil {
+		t.Skip("sleep not available")
+	}
+	if _, err := os.Stat("/bin/ps"); err != nil {
+		t.Skip("/bin/ps not available")
+	}
+	markers := []string{"KUBE_BENCH_TEST_MARKER_ONE=1", "KUBE_BENCH_TEST_MARKER_TWO=2"}
+	for _, marker := range markers {
+		cmd := exec.Command("sleep", "30")
+		cmd.Env = append(os.Environ(), marker)
+		assert.NoError(t, cmd.Start())
+		defer func(c *exec.Cmd) {
+			_ = c.Process.Kill()
+			_ = c.Wait()
+		}(cmd)
+	}
+	input := []byte(`
+---
+type: "master"
+groups:
+- id: G1
+  checks:
+  - id: G1/C1
+    text: "Verify that the SomeSampleFlag argument is set to true"
+    audit: "grep -B1 SomeSampleFlag=true /this/is/a/file/path"
+    tests:
+      test_items:
+      - flag: "SomeSampleFlag=true"
+        env: "SOME_SAMPLE_FLAG"
+        compare:
+          op: has
+          value: "true"
+        set: true
+    remediation: |
+      Edit the config file /this/is/a/file/path and set SomeSampleFlag to true.
+    scored: true
+`)
+	controls, err := check.NewControls(check.MASTER, input, "")
+	assert.NoError(t, err)
+	generateDefaultEnvAudit(controls, []string{"sleep"})
+	auditEnv := controls.Groups[0].Checks[0].AuditEnv
+	assert.NotEmpty(t, auditEnv)
+	out, err := exec.Command("/bin/sh", "-c", auditEnv).Output()
+	assert.NoError(t, err)
+	for _, marker := range markers {
+		assert.Contains(t, string(out), marker)
+	}
 }
 
 func TestGetSummaryTotals(t *testing.T) {
