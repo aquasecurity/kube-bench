@@ -132,7 +132,10 @@ func (t flagTestItem) findValue(s string) (match bool, value string, err error) 
 		// flag:
 		//	 - wehbook
 		pttn := `(` + t.Flag + `)(=|: *)*([^\s]*) *`
-		flagRe := regexp.MustCompile(pttn)
+		flagRe, err := regexp.Compile(pttn)
+		if err != nil {
+			return false, "", err
+		}
 		vals := flagRe.FindStringSubmatch(s)
 
 		if len(vals) > 0 {
@@ -175,7 +178,10 @@ func (t pathTestItem) findValue(s string) (match bool, value string, err error) 
 
 func (t envTestItem) findValue(s string) (match bool, value string, err error) {
 	if s != "" && t.Env != "" {
-		r, _ := regexp.Compile(fmt.Sprintf("%s=.*(?:$|\\n)", t.Env))
+		r, err := regexp.Compile(fmt.Sprintf("%s=.*(?:$|\\n)", t.Env))
+		if err != nil {
+			return false, "", err
+		}
 		out := r.FindString(s)
 		out = strings.Replace(out, "\n", "", 1)
 		out = strings.Replace(out, fmt.Sprintf("%s=", t.Env), "", 1)
@@ -316,7 +322,11 @@ func compareOp(tCompareOp string, flagVal string, tCompareValue string, flagName
 
 	case "regex":
 		expectedResultPattern = "'%s' matched by regex expression '%s'"
-		opRe := regexp.MustCompile(tCompareValue)
+		opRe, err := regexp.Compile(tCompareValue)
+		if err != nil {
+			glog.V(1).Infof("Invalid regex %q: %v", tCompareValue, err)
+			return fmt.Sprintf(expectedResultPattern, flagName, tCompareValue), false
+		}
 		testResult = opRe.MatchString(flagVal)
 
 	case "valid_elements":
