@@ -1405,3 +1405,19 @@ func TestExecuteJSONPathOnEncryptionConfig(t *testing.T) {
 		})
 	}
 }
+
+func TestInvalidRegexDoesNotPanic(t *testing.T) {
+	if _, ok := compareOp("regex", "value", "[", "--flag"); ok {
+		t.Fatal("expected an invalid regex to fail the comparison")
+	}
+
+	flagItem := flagTestItem{Flag: "["}
+	if match, _, err := flagItem.findValue("--[=value"); err == nil || match {
+		t.Fatalf("expected an invalid flag pattern to return an error, got match=%v err=%v", match, err)
+	}
+
+	envItem := envTestItem{Env: "["}
+	if match, _, err := envItem.findValue("[=value"); err == nil || match {
+		t.Fatalf("expected an invalid env pattern to return an error, got match=%v err=%v", match, err)
+	}
+}
